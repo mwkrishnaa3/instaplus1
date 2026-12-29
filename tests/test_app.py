@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 from fastapi.testclient import TestClient
@@ -412,6 +412,19 @@ class AppTestCase(unittest.TestCase):
                 self.assertEqual(
                     organization["logo"], f"{base_url}/static/img/favicon.svg"
                 )
+
+    def test_ads_txt_routes_are_plain_text_and_skip_profile_lookup(self) -> None:
+        expected = "google.com, pub-6014577812389834, DIRECT, f08c47fec0942fa0"
+        with patch.object(main, "get_profile", new_callable=AsyncMock) as lookup:
+            for path in ("/ads.txt", "/ads.txt/"):
+                with self.subTest(path=path):
+                    response = self.client.get(path, follow_redirects=False)
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(
+                        response.headers["content-type"], "text/plain; charset=utf-8"
+                    )
+                    self.assertEqual(response.text, expected)
+        lookup.assert_not_awaited()
 
     def test_info_pages_render(self) -> None:
         for slug in ("about", "contact", "privacy", "terms", "data-deletion"):
