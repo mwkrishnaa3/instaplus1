@@ -884,6 +884,14 @@ async def robots() -> PlainTextResponse:
     )
 
 
+@app.get("/ads.txt/", response_class=PlainTextResponse)
+@app.get("/ads.txt", response_class=PlainTextResponse)
+async def ads_txt() -> PlainTextResponse:
+    return PlainTextResponse(
+        "google.com, pub-6014577812389834, DIRECT, f08c47fec0942fa0"
+    )
+
+
 @app.get("/", response_class=HTMLResponse)
 async def root(request: Request) -> HTMLResponse:
     return render_landing(request, "en")
