@@ -30,7 +30,11 @@ from starlette.middleware.gzip import GZipMiddleware
 
 from . import i18n
 from .cache import TTLCache
-from .config import get_settings
+from .config import (
+    get_settings,
+    is_valid_adsense_client,
+    normalize_adsense_publisher_id,
+)
 from .db import close_pool
 from .providers.errors import (
     AccountNotFound,
@@ -101,6 +105,7 @@ RESERVED = {
     "favicon.ico",
     "robots.txt",
     "sitemap.xml",
+    "ads.txt",
     "terms",
     "privacy",
     "data-deletion",
@@ -428,6 +433,11 @@ def base_context(request: Request, lang: str, **extra: Any) -> dict[str, Any]:
     context: dict[str, Any] = {
         "request": request,
         "lang": lang,
+        "adsense_client": (
+            settings.adsense_client
+            if is_valid_adsense_client(settings.adsense_client)
+            else ""
+        ),
         "langs": i18n.LANGS,
         "lang_label": next(
             (item["label"] for item in i18n.LANGS if item["code"] == lang), "English"
@@ -887,9 +897,18 @@ async def robots() -> PlainTextResponse:
 @app.get("/ads.txt/", response_class=PlainTextResponse)
 @app.get("/ads.txt", response_class=PlainTextResponse)
 async def ads_txt() -> PlainTextResponse:
-    return PlainTextResponse(
-        "google.com, pub-6014577812389834, DIRECT, f08c47fec0942fa0"
+    publisher_id = normalize_adsense_publisher_id(
+        settings.adsense_publisher_id
     )
+    if not publisher_id:
+        return PlainTextResponse(
+            "ADSENSE_PUBLISHER_ID is not configured.\n",
+            status_code=503,
+        )
+    content = f"google.com, {publisher_id}, DIRECT, f08c47fec0942fa0\n"
+    if settings.adsense_ads_txt:
+        content += settings.adsense_ads_txt.rstrip("\n") + "\n"
+    return PlainTextResponse(content)
 
 
 @app.get("/", response_class=HTMLResponse)

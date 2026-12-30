@@ -229,6 +229,14 @@ class SocialStore:
             "SELECT * FROM social_accounts WHERE status='CONNECTED' ORDER BY id").fetchall()
         return [dict(r) for r in rows]
 
+    def connected_count(self, owner_type: str, owner_id: int) -> int:
+        row = self._db.execute(
+            "SELECT COUNT(*) AS count FROM social_accounts"
+            " WHERE owner_type=? AND owner_id=? AND status='CONNECTED'",
+            (owner_type, owner_id),
+        ).fetchone()
+        return int(row["count"] if row else 0)
+
     def token(self, account_id: int, allow_expired: bool = False) -> str | None:
         row = self._db.execute(
             "SELECT ciphertext, expires_at FROM oauth_tokens"

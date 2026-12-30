@@ -62,7 +62,10 @@ class StoreTests(unittest.TestCase):
         self.assertEqual([r["ig_username"] for r in self.market.search_creators(category="Beauty")], ["alpha"])
         self.assertEqual([r["ig_username"] for r in self.market.search_creators(location="Pune")], ["beta"])
         self.assertEqual([r["ig_username"] for r in self.market.search_creators(min_followers=10000)], ["beta"])
-        self.assertEqual([r["ig_username"] for r in self.market.search_creators(sort="engagement")][0], "alpha")
+        self.assertEqual(
+            next(r["ig_username"] for r in self.market.search_creators(sort="engagement")),
+            "alpha",
+        )
         self.assertEqual(a["ig_username"], "alpha")
 
     def test_payment_state_machine(self) -> None:
@@ -137,6 +140,7 @@ class HttpFlowTests(unittest.TestCase):
         page = client.get(f"/signup?role={role}").text
         response = client.post("/signup", data={"name": email.split("@")[0], "email": email,
                                                 "password": "password123", "role": role,
+                                                "terms": "1", "privacy": "1",
                                                 "csrf": csrf(page)}, follow_redirects=False)
         self.assertEqual(response.status_code, 303, response.text[:300])
 

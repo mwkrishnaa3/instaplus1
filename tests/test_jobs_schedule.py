@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import tempfile
+import threading
 import time
 import unittest
-import threading
 from pathlib import Path
 
 from app import webapp
@@ -100,7 +100,7 @@ class SchedulingTests(unittest.TestCase):
                             {"brand_id": brand["id"]})
         processed = webapp.jobs.run_pending(webapp.run_job, limit=5)
         self.assertGreaterEqual(processed, 1)
-        job = [j for j in webapp.jobs.recent(20)
-               if j["dedupe_key"] == f"manual:{brand['id']}"][0]
+        job = next(j for j in webapp.jobs.recent(20)
+                   if j["dedupe_key"] == f"manual:{brand['id']}")
         self.assertEqual(job["status"], "PENDING")
         self.assertIn("no connected brand account", job["last_error"])
